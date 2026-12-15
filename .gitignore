@@ -1,36 +1,4 @@
-backend/.env
-backend/.env.*
-!backend/.env.example
-infra/.env
-infra/.env.*
-!infra/.env.example
-backend/vendor/
-backend/node_modules/
-backend/public/storage
-backend/storage/*.key
-Google Oauth/
-client_secret*.json
-*.pem
-.DS_Store
-Thumbs.db
-Project_Context/
-Project_Context.zip
-*.zip
-.vscode/
-bdd/.venv/
-.venv/
-__pycache__/
-*.pyc
-graphify-out/
-computer vision planning/
-Datasets/
-datasets_per_category/
-pedestriroute_classification_data/
-runs/
-*.pt
-*.cache
-/pedestriroute_classifier.onnx
-.agents/
-skills-lock.json
-*.output
-
+# Dataset files
+/Datasets/
+/datasets_per_category/
+/pedestriroute_classification_data/
