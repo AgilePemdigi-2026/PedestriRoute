@@ -171,6 +171,18 @@ Jalankan seluruh layanan (Database PostGIS, PHP-FPM, Web Server Nginx, Queue Wor
 docker compose -f infra/docker-compose.yml up -d --build
 ```
 
+#### Perubahan `infra/docker-compose.yml` agar Dapat Berjalan di Lokal
+
+| Service | Konfigurasi | Sebelum (Produksi) | Sesudah (Lokal) |
+| :--- | :--- | :--- | :--- |
+| `nginx` | `ports` | *(tidak ada)* | `"8000:80"` |
+| `cv-service` | `ports` | *(tidak ada)* | `"8001:8000"` |
+| `app`, `queue`, `reverb` | `APP_ENV` | `production` | `local` |
+| `app`, `queue` | `APP_DEBUG` | `"false"` | `"true"` |
+| `app`, `queue`, `reverb` | `APP_URL` | `https://pedestri-route.caiis.ai.id` | `http://localhost:8000` |
+| `app`, `queue` | `GOOGLE_OAUTH_MOCK` | `"false"` | `"true"` |
+| `app`, `queue` | `GOOGLE_REDIRECT_URI` | `https://pedestri-route.caiis.ai.id/api/v1/auth/google/callback` | `http://localhost:8000/api/v1/auth/google/callback` |
+
 ### 4. Setup Database, Migrasi, & Data Seeder
 ```bash
 # Generate application key
