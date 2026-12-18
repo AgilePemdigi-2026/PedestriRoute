@@ -4,10 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
-use App\Mail\RegisterOtpMail;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use App\Models\Warga;
 use App\Support\MessageCatalog;
 use App\Support\PhoneNormalizer;
@@ -250,44 +247,23 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // 7. Store registration challenge in cache and send Email OTP
-        $challenge = (string) Str::uuid();
-        $otp = (string) random_int(100000, 999999);
-        $payload = [
+        $warga = Warga::create([
             'nama' => $nama,
             'email' => $email,
             'no_hp' => $normalizedPhone,
-            'password_hash' => Hash::make($password),
-            'otp_hash' => Hash::make($otp),
-            'attempts' => 0,
-            'expires_at' => now()->addMinutes(5)->timestamp,
-            'resend_at' => now()->addSeconds(60)->timestamp,
-        ];
-        Cache::put('register_otp:' . $challenge, $payload, now()->addMinutes(5));
-
-        try {
-            Mail::to($email)->send(new RegisterOtpMail($otp));
-        } catch (\Throwable $e) {
-            Cache::forget('register_otp:' . $challenge);
-            report($e);
-            return response()->json([
-                'error' => [
-                    'code' => 'OTP_SEND_FAILED',
-                    'message' => 'Gagal mengirim kode verifikasi ke email. Silakan coba lagi.',
-                ]
-            ], 503);
-        }
+            'password' => Hash::make($password),
+            'tanggal_daftar' => now(),
+            'gagal_login' => 0,
+            'notif_jalur_aktif' => true,
+        ]);
 
         return response()->json([
             'data' => [
-                'otp_required' => true,
-                'challenge_id' => $challenge,
-                'email_hint' => preg_replace('/(^.).*(@.*$)/', '$1***$2', $email),
-                'expires_in' => 300,
-                'resend_after' => 60,
+                'warga_id' => $warga->warga_id,
+                'redirect' => '/login',
             ],
-            'message' => 'Kode OTP verifikasi pendaftaran telah dikirim ke email Anda.',
-        ], 200);
+            'message' => MessageCatalog::REG_SUCCESS,
+        ], 201);
     }
 
     /**

@@ -100,34 +100,9 @@ def step_press_daftar(context):
     resp = requests.post(url, json=payload, timeout=10)
     context.response = resp
 
-    if resp.status_code == 200:
-        # Registration initiated, OTP sent (Sprint 1 Two-Step flow)
-        data = resp.json().get('data', {})
-        challenge_id = data.get('challenge_id')
-        context.challenge_id = challenge_id
-
-        # Set known OTP in cache so we can verify it deterministically
-        otp = "123456"
-        context.run_tinker(f"""
-        $cached = Illuminate\\Support\\Facades\\Cache::get('register_otp:{challenge_id}');
-        if ($cached) {{
-            $cached['otp_hash'] = Illuminate\\Support\\Facades\\Hash::make('{otp}');
-            Illuminate\\Support\\Facades\\Cache::put('register_otp:{challenge_id}', $cached, now()->addMinutes(5));
-        }}
-        """)
-
-        # Complete OTP verification to fulfill the SRS expectation
-        verify_url = f"{context.api_url}/auth/otp/verify"
-        verify_resp = requests.post(verify_url, json={"challenge_id": challenge_id, "otp": otp}, timeout=10)
-        context.response = verify_resp
-        if verify_resp.status_code == 201:
-            context.last_message = verify_resp.json().get('message', 'Registrasi Berhasil')
-            context.redirect_path = "/login"
-        else:
-            try:
-                context.last_message = verify_resp.json().get('error', {}).get('message', '')
-            except Exception:
-                context.last_message = verify_resp.text
+    if resp.status_code == 201:
+        context.last_message = resp.json()['message']
+        context.redirect_path = resp.json()['data']['redirect']
     elif resp.status_code == 422:
         try:
             context.last_message = resp.json().get('error', {}).get('message', '')
@@ -187,11 +162,8 @@ def step_register_with_phone(context, phone):
     step_press_daftar(context)
 
 
-# Sprint 1 Two-Step Extension for Register
-@given('I initiate registration for new user "{email}" with phone "{phone}"')
-def step_initiate_registration(context, email, phone):
-    context.reg_email = email
-    context.reg_phone = phone
+@when('I register a new user "{email}" with phone "{phone}"')
+def step_register_new_user(context, email, phone):
     context.run_tinker(f"App\\Models\\Warga::where('email', '{email}')->orWhere('no_hp', App\\Support\\PhoneNormalizer::normalize('{phone}'))->delete();")
 
     url = f"{context.api_url}/auth/register"
@@ -202,26 +174,7 @@ def step_initiate_registration(context, email, phone):
         'password': 'warga12345',
         'password_confirmation': 'warga12345',
     }
-    resp = requests.post(url, json=payload, timeout=10)
-    assert resp.status_code == 200, f"Expected 200, got {resp.status_code}: {resp.text}"
-    context.reg_challenge_id = resp.json()['data']['challenge_id']
-
-
-@when('I verify the registration using the sent OTP code')
-def step_verify_reg_otp(context):
-    challenge_id = context.reg_challenge_id
-    # Set known OTP in cache
-    otp = "654321"
-    context.run_tinker(f"""
-    $cached = Illuminate\\Support\\Facades\\Cache::get('register_otp:{challenge_id}');
-    if ($cached) {{
-        $cached['otp_hash'] = Illuminate\\Support\\Facades\\Hash::make('{otp}');
-        Illuminate\\Support\\Facades\\Cache::put('register_otp:{challenge_id}', $cached, now()->addMinutes(5));
-    }}
-    """)
-
-    url = f"{context.api_url}/auth/otp/verify"
-    context.response = requests.post(url, json={"challenge_id": challenge_id, "otp": otp}, timeout=10)
+    context.response = requests.post(url, json=payload, timeout=10)
 
 
 @then('the user "{email}" should exist in database')

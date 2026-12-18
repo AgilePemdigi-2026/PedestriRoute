@@ -53,10 +53,8 @@ Feature: Register
     Then I should see the message "Kata Sandi Tidak Sesuai."
     And I should be on the "/register" page
 
-  # Sprint 1 Week 1 & 2 Extension: Two-Step Email OTP for Registration
-  @sprint1_refinement @f2 @otp
-  Scenario: Registrasi berhasil dengan alur verifikasi Email OTP
-    Given I initiate registration for new user "andi.wijaya@gmail.com" with phone "081299990001"
-    When I verify the registration using the sent OTP code
+  @f2
+  Scenario: Akun langsung dibuat tanpa verifikasi OTP
+    When I register a new user "andi.wijaya@gmail.com" with phone "081299990001"
     Then I should receive HTTP 201 with message "Registrasi Berhasil"
     And the user "andi.wijaya@gmail.com" should exist in database
